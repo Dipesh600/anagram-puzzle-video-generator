@@ -1,0 +1,795 @@
+<template id="puzzle-template">
+  <div
+    id="puzzle"
+    data-composition-id="puzzle"
+    data-width="1080"
+    data-height="1920"
+  >
+    <style>
+      @font-face {
+        font-family: "Kalam";
+        font-style: normal;
+        font-weight: 300;
+        src: url("fonts/300-normal-3d345d3f7300.woff2") format("woff2");
+      }
+      @font-face {
+        font-family: "Kalam";
+        font-style: normal;
+        font-weight: 400;
+        src: url("fonts/400-normal-84c8e138635b.woff2") format("woff2");
+      }
+      @font-face {
+        font-family: "Kalam";
+        font-style: normal;
+        font-weight: 700;
+        src: url("fonts/700-normal-a96f2d972666.woff2") format("woff2");
+      }
+
+      /* Main Canvas & Theme */
+      #puzzle {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: #FDFAF4;
+        font-family: "Kalam", cursive;
+        color: #2B2B2A;
+      }
+
+      /* Background Grid & Ledger Line */
+      .bg-grid {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 1080px;
+        height: 1920px;
+        background-image: 
+          radial-gradient(circle, rgba(234, 230, 220, 0.5) 1.5px, transparent 1.5px),
+          linear-gradient(to right, rgba(234, 230, 220, 0.4) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(234, 230, 220, 0.4) 1px, transparent 1px);
+        background-size: 50px 50px;
+        z-index: 1;
+      }
+      .ledger-margin {
+        position: absolute;
+        top: 0;
+        left: 100px;
+        width: 3px;
+        height: 100%;
+        background-color: rgba(217, 93, 57, 0.4);
+        z-index: 2;
+      }
+
+      /* Scene Containers */
+      .scene {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        z-index: 10;
+        opacity: 0;
+        transform: translateX(1080px);
+        background: transparent;
+      }
+      #scene1 {
+        opacity: 1;
+        transform: none;
+      }
+
+      /* Common Elements styling */
+      .scene-content {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        padding: 160px 80px 140px 140px; /* offset for ledger line */
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        align-items: center;
+        box-sizing: border-box;
+        z-index: 5;
+      }
+
+      /* Sketch-Border Card */
+      .sketch-card {
+        background: #FFFFFF;
+        border: 4px solid #2B2B2A;
+        border-radius: 255px 15px 225px 15px/15px 225px 15px 255px;
+        padding: 60px 45px;
+        box-shadow: 10px 10px 0px rgba(43, 43, 42, 0.15);
+        width: 100%;
+        text-align: center;
+        box-sizing: border-box;
+      }
+
+      /* Titles and Texts */
+      .label-mono {
+        font-family: monospace;
+        font-size: 28px;
+        font-weight: bold;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: rgba(43, 43, 42, 0.6);
+        margin-bottom: 20px;
+      }
+      .title-large {
+        font-size: 100px;
+        font-weight: 700;
+        line-height: 1.1;
+        margin-bottom: 24px;
+      }
+      .title-mid {
+        font-size: 80px;
+        font-weight: 700;
+        line-height: 1.2;
+      }
+      .text-body {
+        font-size: 44px;
+        line-height: 1.5;
+        font-weight: 400;
+      }
+
+      /* Letter boxes */
+      .letter-container {
+        display: flex;
+        gap: 30px;
+        justify-content: center;
+        flex-wrap: wrap;
+        width: 100%;
+      }
+      .letter-box {
+        position: relative;
+        width: 140px;
+        height: 140px;
+        border: 4px solid #2B2B2A;
+        border-radius: 255px 15px 225px 15px/15px 225px 15px 255px;
+        background: #FFFFFF;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 80px;
+        font-weight: 700;
+        box-shadow: 6px 6px 0px rgba(43, 43, 42, 0.1);
+        user-select: none;
+      }
+      .slot-box {
+        position: relative;
+        width: 140px;
+        height: 140px;
+        border: 4px dashed rgba(43, 43, 42, 0.4);
+        border-radius: 255px 15px 225px 15px/15px 225px 15px 255px;
+        background: rgba(234, 230, 220, 0.15);
+      }
+
+      /* SVGs */
+      .arrow-svg {
+        width: 160px;
+        height: 200px;
+        margin: 20px 0;
+      }
+      .arrow-path {
+        fill: none;
+        stroke: #D95D39;
+        stroke-width: 6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-dasharray: 400;
+        stroke-dashoffset: 400;
+      }
+      
+      /* Timer styling */
+      .timer-wrapper {
+        position: relative;
+        width: 220px;
+        height: 220px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin-top: 40px;
+      }
+      .timer-svg {
+        position: absolute;
+        top: 0;
+        left: 0;
+        transform: rotate(-90deg);
+      }
+      .timer-track {
+        fill: none;
+        stroke: rgba(234, 230, 220, 0.6);
+        stroke-width: 8;
+      }
+      .timer-bar {
+        fill: none;
+        stroke: #457B9D;
+        stroke-width: 8;
+        stroke-linecap: round;
+        stroke-dasharray: 565; /* 2 * PI * 90 */
+        stroke-dashoffset: 565;
+      }
+      .timer-text {
+        font-size: 70px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Clue heart SVGs */
+      .heart-svg {
+        width: 320px;
+        height: 320px;
+        margin: 40px 0;
+      }
+      .heart-path {
+        fill: none;
+        stroke: #D95D39;
+        stroke-width: 6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-dasharray: 800;
+        stroke-dashoffset: 800;
+      }
+
+      /* Clue definitions layout */
+      .clue-def-card {
+        padding: 50px 40px;
+        width: 100%;
+        box-sizing: border-box;
+      }
+
+      /* Rearrange Slots */
+      .s5-board {
+        position: relative;
+        width: 820px;
+        height: 180px;
+        margin-top: 100px;
+      }
+      .s5-slots {
+        position: absolute;
+        top: 0;
+        left: 0;
+        display: flex;
+        gap: 30px;
+        z-index: 1;
+      }
+      .s5-letters {
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 2;
+        width: 100%;
+        height: 100%;
+      }
+      .s5-letter-box-inner {
+        position: absolute;
+        top: 0;
+        left: 0;
+      }
+
+      /* Highlighter Loops */
+      .highlight-overlay {
+        position: absolute;
+        top: -30px;
+        left: -40px;
+        width: 900px;
+        height: 240px;
+        pointer-events: none;
+        z-index: 5;
+      }
+      .circle-path {
+        fill: none;
+        stroke: #D95D39;
+        stroke-width: 7;
+        stroke-linecap: round;
+        stroke-dasharray: 2200;
+        stroke-dashoffset: 2200;
+      }
+      .underline-path {
+        fill: none;
+        stroke: #457B9D;
+        stroke-width: 7;
+        stroke-linecap: round;
+        stroke-dasharray: 1000;
+        stroke-dashoffset: 1000;
+      }
+
+      /* Wait Banner */
+      .wait-banner {
+        background: #D95D39;
+        color: #FDFAF4;
+        border: 4px solid #2B2B2A;
+        border-radius: 12px;
+        font-size: 48px;
+        font-weight: 700;
+        padding: 20px 50px;
+        box-shadow: 6px 6px 0px rgba(43, 43, 42, 0.25);
+        transform: rotate(-3deg);
+        z-index: 10;
+        margin: 40px 0;
+      }
+
+      /* Button styles */
+      .btn-sketch {
+        border: 4px solid #2B2B2A;
+        padding: 22px 64px;
+        font-size: 44px;
+        font-weight: 700;
+        border-radius: 255px 15px 225px 15px/15px 225px 15px 255px;
+        background: #457B9D;
+        color: #FDFAF4;
+        box-shadow: 8px 8px 0px rgba(43, 43, 42, 0.2);
+        cursor: pointer;
+        display: inline-block;
+        margin-top: 40px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+
+      /* Decorative Question marks */
+      .decor-q {
+        position: absolute;
+        font-size: 140px;
+        font-weight: 700;
+        color: rgba(69, 123, 157, 0.12);
+        user-select: none;
+        pointer-events: none;
+      }
+    </style>
+
+    <div class="bg-grid"></div>
+    <div class="ledger-margin"></div>
+
+    <!-- SCENE 1: THE HOOK -->
+    <div id="scene1" class="scene">
+      <!-- Decoratives -->
+      <div class="decor-q s1-qmark s1-qmark-1" style="top: 200px; left: 150px; transform: rotate(-15deg);">?</div>
+      <div class="decor-q s1-qmark s1-qmark-2" style="top: 800px; right: 100px; transform: rotate(25deg);">?</div>
+      <div class="decor-q s1-qmark s1-qmark-3" style="bottom: 300px; left: 250px; transform: rotate(-10deg);">?</div>
+
+      <div class="scene-content">
+        <div></div> <!-- Spacer -->
+        
+        <div id="s1-card" class="sketch-card">
+          <div class="label-mono">See & Say English</div>
+          <div class="title-large" id="s1-title">
+            <span class="s1-char">W</span><span class="s1-char">O</span><span class="s1-char">R</span><span class="s1-char">D</span>
+            <br>
+            <span class="s1-char">P</span><span class="s1-char">U</span><span class="s1-char">Z</span><span class="s1-char">Z</span><span class="s1-char">L</span><span class="s1-char">E</span>
+          </div>
+          <div class="text-body" id="s1-sub">Can you guess the 5-letter word?</div>
+        </div>
+
+        <svg class="arrow-svg" viewBox="0 0 100 120">
+          <path class="arrow-path s1-arrow-path" d="M 50 10 C 50 50 55 80 55 105 M 55 105 L 35 85 M 55 105 L 75 85" />
+        </svg>
+      </div>
+    </div>
+
+    <!-- SCENE 2: SCRAMBLED LETTERS & TIMER -->
+    <div id="scene2" class="scene">
+      <div class="scene-content">
+        <div class="sketch-card" id="s2-clue-header">
+          <div class="label-mono">Word Clue #1</div>
+          <div class="title-mid">Unscramble the letters!</div>
+        </div>
+
+        <!-- Notebook Ledger Lines & Scattered letters -->
+        <div style="width: 100%; display: flex; flex-direction: column; gap: 80px; align-items: center;">
+          <div class="letter-container">
+            <!-- Jumbled letters: T A R H E -->
+            <div class="letter-box s2-letter-box" style="transform: rotate(-10deg);">T</div>
+            <div class="letter-box s2-letter-box" style="transform: rotate(8deg);">A</div>
+            <div class="letter-box s2-letter-box" style="transform: rotate(-5deg);">R</div>
+            <div class="letter-box s2-letter-box" style="transform: rotate(12deg);">H</div>
+            <div class="letter-box s2-letter-box" style="transform: rotate(-12deg);">E</div>
+          </div>
+        </div>
+
+        <div class="timer-wrapper">
+          <svg class="timer-svg" width="220" height="220" viewBox="0 0 200 200">
+            <circle class="timer-track" cx="100" cy="100" r="90" />
+            <circle class="timer-bar s2-timer-bar" cx="100" cy="100" r="90" />
+          </svg>
+          <div class="timer-text" id="s2-timer-val">10</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCENE 3: CLUE 2 - SVG DRAWING -->
+    <div id="scene3" class="scene">
+      <!-- Decoratives -->
+      <div class="decor-q s3-decor" style="top: 250px; right: 120px; font-size: 80px; opacity: 0.5;">💡</div>
+
+      <div class="scene-content">
+        <div class="sketch-card clue-def-card" id="s3-clue-card">
+          <div class="label-mono">Word Clue #2</div>
+          <div class="text-body" style="font-size: 48px; text-align: left;">
+            <!-- Split into words for staggered kinetic typing -->
+            <span class="s3-word">CLUE:</span>
+            <span class="s3-word">A</span>
+            <span class="s3-word">hollow</span>
+            <span class="s3-word">muscular</span>
+            <span class="s3-word">organ</span>
+            <span class="s3-word">that</span>
+            <span class="s3-word">pumps</span>
+            <span class="s3-word">blood</span>
+            <span class="s3-word">throughout</span>
+            <span class="s3-word">the</span>
+            <span class="s3-word">body...</span>
+          </div>
+        </div>
+
+        <!-- Heart outline drawing itself -->
+        <svg class="heart-svg" viewBox="0 0 200 200">
+          <!-- Imperfect hand-drawn look double outline -->
+          <path class="heart-path s3-heart-path" d="M 100 45 C 60 15 10 45 10 85 C 10 125 70 155 100 185 C 130 155 190 125 190 85 C 190 45 140 15 100 45 Z" />
+          <path class="heart-path s3-heart-path" d="M 102 47 C 63 17 12 47 12 87 C 12 127 72 157 102 187 C 132 157 192 127 192 87 C 192 47 142 17 102 47" style="stroke: #457B9D; stroke-width: 3;" />
+        </svg>
+
+        <div></div> <!-- Spacer -->
+      </div>
+    </div>
+
+    <!-- SCENE 4: CLUE 3 - REARRANGEMENT PREP -->
+    <div id="scene4" class="scene">
+      <div class="scene-content">
+        <div class="sketch-card clue-def-card">
+          <div class="label-mono">Word Clue #3</div>
+          <div class="text-body" style="font-size: 48px; text-align: left;">
+            <span class="s4-word">CLUE:</span>
+            <span class="s4-word">Considered</span>
+            <span class="s4-word">the</span>
+            <span class="s4-word">center</span>
+            <span class="s4-word">of</span>
+            <span class="s4-word">emotion,</span>
+            <span class="s4-word">especially</span>
+            <span class="s4-word">love,</span>
+            <span class="s4-word">affection,</span>
+            <span class="s4-word">or</span>
+            <span class="s4-word">spirit.</span>
+          </div>
+        </div>
+
+        <!-- Empty slot board at the bottom, jumbled hover boxes at top -->
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 100px; width: 100%; margin-bottom: 60px;">
+          <!-- Letters preparing to slot -->
+          <div class="letter-container">
+            <div class="letter-box s4-letter-box" style="transform: rotate(8deg);">T</div>
+            <div class="letter-box s4-letter-box" style="transform: rotate(-6deg);">A</div>
+            <div class="letter-box s4-letter-box" style="transform: rotate(5deg);">R</div>
+            <div class="letter-box s4-letter-box" style="transform: rotate(-10deg);">H</div>
+            <div class="letter-box s4-letter-box" style="transform: rotate(12deg);">E</div>
+          </div>
+          
+          <!-- Empty Slots -->
+          <div class="letter-container">
+            <div class="slot-box s4-slot"></div>
+            <div class="slot-box s4-slot"></div>
+            <div class="slot-box s4-slot"></div>
+            <div class="slot-box s4-slot"></div>
+            <div class="slot-box s4-slot"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCENE 5: THE DOUBLE REVEAL (HEART & EARTH) -->
+    <div id="scene5" class="scene">
+      <div class="scene-content">
+        <div id="s5-double-title" class="sketch-card" style="opacity: 0;">
+          <div class="label-mono">Solved!</div>
+          <div class="title-mid" style="color: #457B9D;">Double Anagram!</div>
+        </div>
+
+        <div id="s5-wait-banner" class="wait-banner" style="opacity: 0;">Wait, there is a 2nd word!</div>
+
+        <!-- The letter slotting board -->
+        <div class="s5-board">
+          <!-- Empty slots -->
+          <div class="s5-slots">
+            <div class="slot-box"></div>
+            <div class="slot-box"></div>
+            <div class="slot-box"></div>
+            <div class="slot-box"></div>
+            <div class="slot-box"></div>
+          </div>
+
+          <!-- Active letters absolute positioned to animate swaps -->
+          <!-- We lay out HEART initially, coordinates: x = index * (140 + 30) = index * 170 -->
+          <div class="s5-letters">
+            <div id="s5-l-h" class="s5-letter-box-inner" style="left: 0px;"><div class="letter-box">H</div></div>
+            <div id="s5-l-e" class="s5-letter-box-inner" style="left: 170px;"><div class="letter-box">E</div></div>
+            <div id="s5-l-a" class="s5-letter-box-inner" style="left: 340px;"><div class="letter-box">A</div></div>
+            <div id="s5-l-r" class="s5-letter-box-inner" style="left: 510px;"><div class="letter-box">R</div></div>
+            <div id="s5-l-t" class="s5-letter-box-inner" style="left: 680px;"><div class="letter-box">T</div></div>
+          </div>
+
+          <!-- Highlight path overlays -->
+          <svg class="highlight-overlay" viewBox="0 0 900 240">
+            <!-- Sketchy Red Circle Sweep for HEART -->
+            <path class="circle-path s5-circle-path" d="M 450 120 C 250 120 40 180 40 120 C 40 60 250 30 650 30 C 850 30 870 190 550 210 C 250 225 50 180 50 120 C 50 65 300 45 450 45" />
+            <!-- Sketchy Blue Underline for EARTH -->
+            <path class="underline-path s5-underline-path" d="M 40 190 C 200 210 500 175 860 195 M 60 205 C 240 220 540 190 840 205" />
+          </svg>
+        </div>
+
+        <div></div> <!-- Spacer -->
+      </div>
+    </div>
+
+    <!-- SCENE 6: OUTRO / CTA -->
+    <div id="scene6" class="scene">
+      <!-- Decoratives -->
+      <div class="decor-q s6-decor" style="top: 300px; left: 100px; font-size: 80px; opacity: 0.5;">✏️</div>
+      <div class="decor-q s6-decor" style="bottom: 400px; right: 120px; font-size: 80px; opacity: 0.5;">✨</div>
+
+      <div class="scene-content">
+        <div></div> <!-- Spacer -->
+
+        <div id="s6-card" class="sketch-card">
+          <div class="label-mono" id="s6-logo" style="font-size: 150px; margin-bottom: 20px;">🧩</div>
+          <div class="title-large" id="s6-title" style="font-size: 80px; margin-bottom: 30px;">See & Say English</div>
+          <div class="text-body" id="s6-cta" style="font-size: 46px;">Follow for daily word puzzles!</div>
+          
+          <div id="s6-btn" class="btn-sketch">Subscribe</div>
+        </div>
+
+        <div></div> <!-- Spacer -->
+      </div>
+    </div>
+
+    <!-- =========================================
+         AUDIO TRACKS (NARRATION & SFX)
+         ========================================= -->
+    <!-- AUDIO NARRATION TRACKS (Track 10) -->
+    <audio id="narration-1" class="clip" data-start="0" data-duration="6" data-track-index="10" src="assets/s1_narration.wav"></audio>
+    <audio id="narration-2" class="clip" data-start="6" data-duration="12" data-track-index="10" src="assets/s2_narration.wav"></audio>
+    <audio id="narration-3" class="clip" data-start="18" data-duration="14" data-track-index="10" src="assets/s3_narration.wav"></audio>
+    <audio id="narration-4" class="clip" data-start="32" data-duration="13" data-track-index="10" src="assets/s4_narration.wav"></audio>
+    <audio id="narration-5" class="clip" data-start="45" data-duration="9" data-track-index="10" src="assets/s5_narration.wav"></audio>
+    <audio id="narration-6" class="clip" data-start="54" data-duration="6" data-track-index="10" src="assets/s6_narration.wav"></audio>
+
+    <!-- AUDIO SFX TRACKS (Track 20: Whooshes) -->
+    <audio id="whoosh-1" class="clip" data-start="5.6" data-duration="0.5" data-track-index="20" src="assets/whoosh.wav"></audio>
+    <audio id="whoosh-2" class="clip" data-start="17.6" data-duration="0.5" data-track-index="20" src="assets/whoosh.wav"></audio>
+    <audio id="whoosh-3" class="clip" data-start="31.6" data-duration="0.5" data-track-index="20" src="assets/whoosh.wav"></audio>
+    <audio id="whoosh-4" class="clip" data-start="44.6" data-duration="0.5" data-track-index="20" src="assets/whoosh.wav"></audio>
+    <audio id="whoosh-5" class="clip" data-start="53.6" data-duration="0.5" data-track-index="20" src="assets/whoosh.wav"></audio>
+
+    <!-- AUDIO SFX TRACKS (Track 30-34: Letter Pops) -->
+    <!-- Scene 2 Letter Box Entrances -->
+    <audio id="pop-1" class="clip" data-start="6.6" data-duration="0.3" data-track-index="30" src="assets/pop.wav"></audio>
+    <audio id="pop-2" class="clip" data-start="6.72" data-duration="0.3" data-track-index="31" src="assets/pop.wav"></audio>
+    <audio id="pop-3" class="clip" data-start="6.84" data-duration="0.3" data-track-index="32" src="assets/pop.wav"></audio>
+    <audio id="pop-4" class="clip" data-start="6.96" data-duration="0.3" data-track-index="33" src="assets/pop.wav"></audio>
+    <audio id="pop-5" class="clip" data-start="7.08" data-duration="0.3" data-track-index="34" src="assets/pop.wav"></audio>
+
+    <!-- Scene 5 HEART Letter Slams -->
+    <audio id="pop-slot-1" class="clip" data-start="45.2" data-duration="0.3" data-track-index="30" src="assets/pop.wav"></audio>
+    <audio id="pop-slot-2" class="clip" data-start="45.28" data-duration="0.3" data-track-index="31" src="assets/pop.wav"></audio>
+    <audio id="pop-slot-3" class="clip" data-start="45.36" data-duration="0.3" data-track-index="32" src="assets/pop.wav"></audio>
+    <audio id="pop-slot-4" class="clip" data-start="45.44" data-duration="0.3" data-track-index="33" src="assets/pop.wav"></audio>
+    <audio id="pop-slot-5" class="clip" data-start="45.52" data-duration="0.3" data-track-index="34" src="assets/pop.wav"></audio>
+
+    <!-- AUDIO SFX TRACKS (Track 40: Timer Ticks) -->
+    <audio id="tick-1" class="clip" data-start="7.5" data-duration="0.1" data-track-index="40" src="assets/tick.wav"></audio>
+    <audio id="tick-2" class="clip" data-start="8.5" data-duration="0.1" data-track-index="40" src="assets/tick.wav"></audio>
+    <audio id="tick-3" class="clip" data-start="9.5" data-duration="0.1" data-track-index="40" src="assets/tick.wav"></audio>
+    <audio id="tick-4" class="clip" data-start="10.5" data-duration="0.1" data-track-index="40" src="assets/tick.wav"></audio>
+    <audio id="tick-5" class="clip" data-start="11.5" data-duration="0.1" data-track-index="40" src="assets/tick.wav"></audio>
+    <audio id="tick-6" class="clip" data-start="12.5" data-duration="0.1" data-track-index="40" src="assets/tick.wav"></audio>
+    <audio id="tick-7" class="clip" data-start="13.5" data-duration="0.1" data-track-index="40" src="assets/tick.wav"></audio>
+    <audio id="tick-8" class="clip" data-start="14.5" data-duration="0.1" data-track-index="40" src="assets/tick.wav"></audio>
+    <audio id="tick-9" class="clip" data-start="15.5" data-duration="0.1" data-track-index="40" src="assets/tick.wav"></audio>
+    <audio id="tick-10" class="clip" data-start="16.5" data-duration="0.1" data-track-index="40" src="assets/tick.wav"></audio>
+
+    <!-- AUDIO SFX TRACKS (Track 50: Success Chimes) -->
+    <audio id="chime-1" class="clip" data-start="46.0" data-duration="1.5" data-track-index="50" src="assets/chime.wav"></audio>
+    <audio id="chime-2" class="clip" data-start="51.0" data-duration="1.5" data-track-index="50" src="assets/chime.wav"></audio>
+
+    <!-- AUDIO SFX TRACKS (Track 60: Shuffle) -->
+    <audio id="shuffle-sfx" class="clip" data-start="50.3" data-duration="0.7" data-track-index="60" src="assets/shuffle.wav"></audio>
+
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+
+      /* =========================================
+         SCENE 1 CHOREOGRAPHY (0.0s - 6.0s)
+         ========================================= */
+      // Reset card position
+      gsap.set("#s1-card", { y: -1000 });
+      gsap.set(".s1-char", { opacity: 0, scale: 0, display: "inline-block" });
+      gsap.set("#s1-sub", { opacity: 0, y: 30 });
+      
+      // Animations
+      tl.to("#s1-card", { y: 0, duration: 1.0, ease: "back.out(1.2)" }, 0.2);
+      tl.to(".s1-char", { opacity: 1, scale: 1, y: 0, duration: 0.45, stagger: 0.06, ease: "back.out(2.5)" }, 0.7);
+      tl.to("#s1-sub", { opacity: 1, y: 0, duration: 0.7, ease: "power2.out" }, 1.5);
+      tl.fromTo(".s1-arrow-path", { strokeDashoffset: 400 }, { strokeDashoffset: 0, duration: 1.0, ease: "power2.inOut" }, 2.2);
+      
+      // Floating question marks
+      tl.from(".s1-qmark", { opacity: 0, scale: 0, rotation: -60, duration: 0.5, stagger: 0.1, ease: "back.out(1.5)" }, 2.5);
+      tl.to(".s1-qmark-1", { y: "-=25", x: "+=12", rotation: "+=12", duration: 1.6, yoyo: true, repeat: 2, ease: "sine.inOut" }, 3.0);
+      tl.to(".s1-qmark-2", { y: "+=20", x: "-=15", rotation: "-=10", duration: 1.8, yoyo: true, repeat: 2, ease: "sine.inOut" }, 3.0);
+      tl.to(".s1-qmark-3", { y: "-=15", x: "+=10", rotation: "+=8", duration: 1.4, yoyo: true, repeat: 2, ease: "sine.inOut" }, 3.0);
+
+      /* =========================================
+         TRANSITION 1: Scene 1 -> Scene 2 (5.6s)
+         ========================================= */
+      tl.to("#scene1", { x: -1080, filter: "blur(12px)", opacity: 0, duration: 0.45, ease: "power2.in" }, 5.6);
+      tl.set("#scene1", { visibility: "hidden" }, 6.05);
+      tl.fromTo("#scene2", 
+        { x: 1080, filter: "blur(12px)", opacity: 0 }, 
+        { x: 0, filter: "blur(0px)", opacity: 1, duration: 0.45, ease: "power2.out" }, 
+        5.6
+      );
+
+      /* =========================================
+         SCENE 2 CHOREOGRAPHY (6.0s - 18.0s)
+         ========================================= */
+      gsap.set("#s2-clue-header", { y: -300, opacity: 0 });
+      gsap.set(".s2-letter-box", { scale: 0, opacity: 0 });
+      
+      tl.to("#s2-clue-header", { y: 0, opacity: 1, duration: 0.7, ease: "back.out(1.2)" }, 6.1);
+      tl.to(".s2-letter-box", { scale: 1, opacity: 1, duration: 0.6, stagger: 0.12, ease: "back.out(1.8)" }, 6.6);
+      
+      // Timer setup & ticking
+      tl.fromTo(".s2-timer-bar", { strokeDashoffset: 565 }, { strokeDashoffset: 0, duration: 10.0, ease: "none" }, 7.5);
+      const s2Timer = { val: 10 };
+      tl.to(s2Timer, {
+        val: 0,
+        duration: 10.0,
+        ease: "none",
+        onUpdate: () => {
+          document.querySelector("#s2-timer-val").textContent = Math.ceil(s2Timer.val);
+        }
+      }, 7.5);
+      
+      // Shakes at last ticks
+      tl.to("#s2-timer-val", { x: 8, duration: 0.05, yoyo: true, repeat: 20, ease: "steps(1)" }, 15.5);
+      tl.to("#s2-timer-val", { scale: 1.2, duration: 0.2, yoyo: true, repeat: 5 }, 16.5);
+
+      /* =========================================
+         TRANSITION 2: Scene 2 -> Scene 3 (17.6s)
+         ========================================= */
+      tl.to("#scene2", { x: -1080, filter: "blur(12px)", opacity: 0, duration: 0.45, ease: "power2.in" }, 17.6);
+      tl.set("#scene2", { visibility: "hidden" }, 18.05);
+      tl.fromTo("#scene3", 
+        { x: 1080, filter: "blur(12px)", opacity: 0 }, 
+        { x: 0, filter: "blur(0px)", opacity: 1, duration: 0.45, ease: "power2.out" }, 
+        17.6
+      );
+
+      /* =========================================
+         SCENE 3 CHOREOGRAPHY (18.0s - 32.0s)
+         ========================================= */
+      gsap.set("#s3-clue-card", { x: -900, opacity: 0 });
+      gsap.set(".s3-word", { opacity: 0, display: "inline-block" });
+      
+      tl.to("#s3-clue-card", { x: 0, opacity: 1, duration: 0.8, ease: "back.out(1.1)" }, 18.2);
+      // Heart SVG draws
+      tl.fromTo(".s3-heart-path", { strokeDashoffset: 800 }, { strokeDashoffset: 0, duration: 2.2, ease: "sine.inOut" }, 19.0);
+      
+      // Clue word fade staggered
+      tl.to(".s3-word", { opacity: 1, y: 0, duration: 0.4, stagger: 0.1, ease: "power2.out" }, 20.5);
+
+      // Light ambient breathing for heart
+      tl.to(".heart-svg", { scale: 1.05, duration: 1.0, yoyo: true, repeat: 4, ease: "sine.inOut" }, 22.0);
+
+      /* =========================================
+         TRANSITION 3: Scene 3 -> Scene 4 (31.6s)
+         ========================================= */
+      tl.to("#scene3", { x: -1080, filter: "blur(12px)", opacity: 0, duration: 0.45, ease: "power2.in" }, 31.6);
+      tl.set("#scene3", { visibility: "hidden" }, 32.05);
+      tl.fromTo("#scene4", 
+        { x: 1080, filter: "blur(12px)", opacity: 0 }, 
+        { x: 0, filter: "blur(0px)", opacity: 1, duration: 0.45, ease: "power2.out" }, 
+        31.6
+      );
+
+      /* =========================================
+         SCENE 4 CHOREOGRAPHY (32.0s - 45.0s)
+         ========================================= */
+      gsap.set(".s4-word", { opacity: 0, display: "inline-block" });
+      gsap.set(".s4-letter-box", { y: -200, opacity: 0 });
+      gsap.set(".s4-slot", { scale: 0, opacity: 0 });
+      
+      tl.to(".s4-word", { opacity: 1, duration: 0.4, stagger: 0.1, ease: "power2.out" }, 32.2);
+      tl.to(".s4-slot", { scale: 1, opacity: 1, duration: 0.5, stagger: 0.08, ease: "back.out(1.5)" }, 33.5);
+      tl.to(".s4-letter-box", { y: 0, opacity: 1, duration: 0.6, stagger: 0.1, ease: "back.out(1.3)" }, 34.5);
+
+      // Wobbling floating effect
+      tl.to(".s4-letter-box", { y: "-=15", duration: 1.5, yoyo: true, repeat: 4, ease: "sine.inOut", stagger: 0.25 }, 35.5);
+
+      /* =========================================
+         TRANSITION 4: Scene 4 -> Scene 5 (44.6s)
+         ========================================= */
+      tl.to("#scene4", { x: -1080, filter: "blur(12px)", opacity: 0, duration: 0.45, ease: "power2.in" }, 44.6);
+      tl.set("#scene4", { visibility: "hidden" }, 45.05);
+      tl.fromTo("#scene5", 
+        { x: 1080, filter: "blur(12px)", opacity: 0 }, 
+        { x: 0, filter: "blur(0px)", opacity: 1, duration: 0.45, ease: "power2.out" }, 
+        44.6
+      );
+
+      /* =========================================
+         SCENE 5 CHOREOGRAPHY (45.0s - 54.0s)
+         ========================================= */
+      // Initial state: letters set above board
+      gsap.set(".s5-letter-box-inner", { y: -600, opacity: 0 });
+      
+      // Slam down letters one-by-one to spell H E A R T
+      tl.to(".s5-letter-box-inner", { y: 0, opacity: 1, duration: 0.4, stagger: 0.08, ease: "bounce.out" }, 45.2);
+      
+      // Sketchy Terracotta Circle loops around HEART
+      tl.fromTo(".s5-circle-path", { strokeDashoffset: 2200 }, { strokeDashoffset: 0, duration: 1.2, ease: "sine.inOut" }, 46.2);
+      
+      // Solved Header pops in
+      tl.to("#s5-double-title", { opacity: 1, scale: 1.0, duration: 0.5, ease: "back.out(1.4)" }, 46.5);
+
+      // Wait Banner slides in
+      tl.to("#s5-wait-banner", { opacity: 1, scale: 1.0, duration: 0.6, ease: "elastic.out(1.1, 0.6)" }, 48.2);
+
+      // Erase Circle highlight
+      tl.to(".s5-circle-path", { opacity: 0, duration: 0.3 }, 50.0);
+      tl.set(".s5-circle-path", { visibility: "hidden" }, 50.3);
+
+      // Shuffle letters dynamically in the air to spell E A R T H!
+      // New slots mapping HEART (H:0, E:1, A:2, R:3, T:4) -> EARTH (E:0, A:1, R:2, T:3, H:4)
+      // Offsets: 170px spacing.
+      // H moves: 0 -> 680 (+680px)
+      // E moves: 170 -> 0 (-170px)
+      // A moves: 340 -> 170 (-170px)
+      // R moves: 510 -> 340 (-170px)
+      // T moves: 680 -> 510 (-170px)
+      tl.to("#s5-l-h", { x: 680, y: -70, rotation: 360, duration: 0.55, ease: "power2.inOut" }, 50.3);
+      tl.to("#s5-l-e", { x: -170, y: -70, rotation: -360, duration: 0.55, ease: "power2.inOut" }, 50.3);
+      tl.to("#s5-l-a", { x: -170, y: -70, rotation: 180, duration: 0.55, ease: "power2.inOut" }, 50.3);
+      tl.to("#s5-l-r", { x: -170, y: -70, rotation: -180, duration: 0.55, ease: "power2.inOut" }, 50.3);
+      tl.to("#s5-l-t", { x: -170, y: -70, rotation: 360, duration: 0.55, ease: "power2.inOut" }, 50.3);
+
+      // Letters slam back down into slot boxes
+      tl.to(".s5-letter-box-inner", { y: 0, duration: 0.25, ease: "bounce.out" }, 50.95);
+      
+      // Blue underline highlight draws under EARTH
+      tl.fromTo(".s5-underline-path", { strokeDashoffset: 1000 }, { strokeDashoffset: 0, duration: 0.9, ease: "power2.out" }, 51.3);
+
+      /* =========================================
+         TRANSITION 5: Scene 5 -> Scene 6 (53.6s)
+         ========================================= */
+      tl.to("#scene5", { x: -1080, filter: "blur(12px)", opacity: 0, duration: 0.45, ease: "power2.in" }, 53.6);
+      tl.set("#scene5", { visibility: "hidden" }, 54.05);
+      tl.fromTo("#scene6", 
+        { x: 1080, filter: "blur(12px)", opacity: 0 }, 
+        { x: 0, filter: "blur(0px)", opacity: 1, duration: 0.45, ease: "power2.out" }, 
+        53.6
+      );
+
+      /* =========================================
+         SCENE 6 CHOREOGRAPHY (54.0s - 60.0s)
+         ========================================= */
+      gsap.set("#s6-card", { y: -1200 });
+      gsap.set("#s6-logo", { scale: 0 });
+      gsap.set("#s6-title", { opacity: 0, y: 30 });
+      gsap.set("#s6-cta", { opacity: 0, y: 20 });
+      gsap.set("#s6-btn", { scale: 0 });
+
+      tl.to("#s6-card", { y: 0, duration: 0.8, ease: "back.out(1.2)" }, 54.1);
+      tl.to("#s6-logo", { scale: 1, duration: 0.5, ease: "back.out(1.5)" }, 54.6);
+      tl.to("#s6-title", { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, 54.9);
+      tl.to("#s6-cta", { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, 55.2);
+      tl.to("#s6-btn", { scale: 1, duration: 0.5, ease: "back.out(1.4)" }, 55.5);
+
+      // Subscribe button pulses
+      tl.to("#s6-btn", { scale: 1.06, duration: 0.4, yoyo: true, repeat: 5, ease: "sine.inOut" }, 56.1);
+
+      // Outro fade out
+      tl.to("#scene6", { opacity: 0, duration: 0.8, ease: "power2.in" }, 59.1);
+      tl.set("#scene6", { visibility: "hidden" }, 59.9);
+
+      window.__timelines["puzzle"] = tl;
+    </script>
+  </div>
+</template>

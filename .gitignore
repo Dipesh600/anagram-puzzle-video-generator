@@ -1,0 +1,16 @@
+# macOS
+.DS_Store
+
+# Node
+node_modules/
+package-lock.json
+
+# Hyperframes / Video specific
+.bin/
+.hyperframes/
+.thumbnails/
+renders/
+
+# Python
+__pycache__/
+*.pyc
